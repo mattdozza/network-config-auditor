@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from auditor import report
 from auditor.comparator import Discrepancy, RuleResult
 
-RAW_XML = "<data><native><hostname>MNL-RTR-01</hostname></native></data>"
+RAW_XML = "<data><native><hostname>MNL-SW-01</hostname></native></data>"
 
 
 def drift():
@@ -26,7 +26,7 @@ class WriteReportTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def write(self, discrepancies):
-        path = report.write_report(self.out_dir, "MNL-RTR-01", "Baseline v1", discrepancies, RAW_XML)
+        path = report.write_report(self.out_dir, "MNL-SW-01", "Baseline v1", discrepancies, RAW_XML)
         with open(path, encoding="utf-8") as handle:
             return path, json.load(handle)
 
@@ -34,7 +34,7 @@ class WriteReportTests(unittest.TestCase):
         path, _ = self.write([])
         self.assertTrue(path.endswith("_audit.json"))
         self.assertTrue(os.path.isfile(path))
-        snapshots = glob.glob(os.path.join(self.out_dir, "MNL-RTR-01_*_running.xml"))
+        snapshots = glob.glob(os.path.join(self.out_dir, "MNL-SW-01_*_running.xml"))
         self.assertEqual(len(snapshots), 1)
         with open(snapshots[0], encoding="utf-8") as handle:
             self.assertEqual(handle.read(), RAW_XML)
@@ -54,7 +54,7 @@ class WriteReportTests(unittest.TestCase):
 
     def test_report_records_host_and_baseline(self):
         _, data = self.write([])
-        self.assertEqual(data["hostname"], "MNL-RTR-01")
+        self.assertEqual(data["hostname"], "MNL-SW-01")
         self.assertEqual(data["baseline"], "Baseline v1")
         self.assertRegex(data["timestamp"], r"^\d{8}T\d{6}Z$")
 
@@ -72,7 +72,7 @@ class PrintTests(unittest.TestCase):
 
     def test_table_prints_pass_and_fail(self):
         results = [
-            RuleResult("SYS-001", "Hostname is set", "MNL-RTR-01", "MNL-RTR-01", "low", True),
+            RuleResult("SYS-001", "Hostname is set", "MNL-SW-01", "MNL-SW-01", "low", True),
             RuleResult("SYS-003", "NTP servers", "10.10.20.2", "<not configured>", "high", False),
         ]
         out = self.capture(report.print_compliance_table, results)
