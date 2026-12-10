@@ -42,8 +42,8 @@ rules:
 
   - id: SYS-004
     description: Approved DNS servers are configured
-    # IOS XE 16.x/17.x model name servers as a leaf-list under name-server/no-vrf
-    path: native/ip/name-server/no-vrf
+    # IOS XE 26.x models name servers as name-server/no-vrf-ordered (17.x used name-server/no-vrf)
+    path: native/ip/name-server/no-vrf-ordered
     check: list_contains
     expected: [8.8.8.8, 8.8.4.4]
     severity: medium
