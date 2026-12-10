@@ -1,6 +1,9 @@
-"""NETCONF retrieval of the running configuration (RFC 6241) using ncclient."""
+"""NETCONF retrieval of the running configuration (RFC 6241) using ncclient.
 
-from ncclient import manager
+ncclient is imported inside fetch_running_config() rather than at the top, so the
+offline --mock mode and the unit tests still work on machines where ncclient or its
+lxml dependency can't load (for example, when Windows Smart App Control blocks lxml).
+"""
 
 # Subtree filter: only the two YANG models the baseline is written against.
 RUNNING_CONFIG_FILTER = """
@@ -18,6 +21,8 @@ class NetconfError(Exception):
 def fetch_running_config(host, port, username, password, timeout=30):
     """Open a NETCONF-over-SSH session and return the <data> XML as a string."""
     try:
+        from ncclient import manager
+
         with manager.connect(
             host=host,
             port=port,
