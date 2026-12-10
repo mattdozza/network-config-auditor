@@ -3,7 +3,7 @@
 Path syntax (a simplified XPath over YANG node names, namespaces stripped):
     native/hostname
     native/ip/domain/name
-    interfaces/interface[name=GigabitEthernet1]/enabled
+    interfaces/interface[name=GigabitEthernet0/0]/enabled
 """
 
 import re
@@ -48,10 +48,28 @@ def xml_to_dict(xml_text):
     return {_local(root.tag): value}
 
 
+def _split_path(path):
+    """Split on '/' except inside [key=value], since interface names contain slashes
+    (e.g. interfaces/interface[name=GigabitEthernet0/0]/enabled)."""
+    steps, current, depth = [], "", 0
+    for ch in path.strip("/"):
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+        if ch == "/" and depth == 0:
+            steps.append(current)
+            current = ""
+        else:
+            current += ch
+    steps.append(current)
+    return steps
+
+
 def resolve(config, path):
     """Return the value at a YANG-style path, or None if it does not exist."""
     node = config
-    for raw_step in path.strip("/").split("/"):
+    for raw_step in _split_path(path):
         match = _STEP.match(raw_step)
         if not match:
             raise ValueError(f"Invalid path step '{raw_step}' in '{path}'")

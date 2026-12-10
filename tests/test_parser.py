@@ -20,7 +20,7 @@ class XmlToDictTests(unittest.TestCase):
         self.assertIn("interfaces", self.config)
 
     def test_leaf_value(self):
-        self.assertEqual(parser.resolve(self.config, "native/hostname"), "MNL-RTR-01")
+        self.assertEqual(parser.resolve(self.config, "native/hostname"), "MNL-SW-01")
 
     def test_nested_leaf_across_augmenting_namespace(self):
         path = "interfaces/interface[name=Loopback0]/ipv4/address/ip"
@@ -42,6 +42,11 @@ class ResolveTests(unittest.TestCase):
         path = "interfaces/interface[name=GigabitEthernet2]/enabled"
         self.assertEqual(parser.resolve(self.config, path), "false")
 
+    def test_list_key_containing_slash(self):
+        # Switch interface names contain slashes (GigabitEthernet0/0, TenGigabitEthernet1/0/1).
+        path = "interfaces/interface[name=GigabitEthernet0/0]/enabled"
+        self.assertEqual(parser.resolve(self.config, path), "true")
+
     def test_missing_path_returns_none(self):
         self.assertIsNone(parser.resolve(self.config, "native/logging/host"))
 
@@ -56,12 +61,12 @@ class ResolveTests(unittest.TestCase):
 class SummarizeTests(unittest.TestCase):
     def test_summary_fields(self):
         summary = parser.summarize(load("running_config_compliant.xml"))
-        self.assertEqual(summary["hostname"], "MNL-RTR-01")
+        self.assertEqual(summary["hostname"], "MNL-SW-01")
         self.assertEqual(summary["ntp_servers"], ["10.10.20.1", "10.10.20.2"])
         self.assertEqual(summary["dns_servers"], ["8.8.8.8", "8.8.4.4"])
         self.assertIn("Authorized access only", summary["banner"])
         self.assertEqual([i["name"] for i in summary["interfaces"]],
-                         ["GigabitEthernet1", "Loopback0"])
+                         ["GigabitEthernet0/0", "Loopback0"])
         self.assertEqual(summary["interfaces"][1]["ipv4"], "10.255.255.1")
 
 

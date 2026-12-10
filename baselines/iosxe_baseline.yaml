@@ -1,11 +1,11 @@
-# Golden configuration (baseline) for the lab Cisco IOS XE router.
+# Golden configuration (baseline) for the lab Cisco IOS XE device (Catalyst 9300 switch).
 #
 # The YANG models define the STRUCTURE of the configuration; this file defines the
 # VALUES the organization expects. Every path is a node path in a YANG model:
 #   native/...      -> Cisco-IOS-XE-native   (http://cisco.com/ns/yang/Cisco-IOS-XE-native)
 #   interfaces/...  -> ietf-interfaces (RFC 8343), with ietf-ip (RFC 8344) for IPv4
 #
-# Before a live demo, set the expected values below to match your router.
+# Before a live demo, set the expected values below to match your device.
 #
 # Checks: equals | not_equals | contains | matches (regex) | present | absent
 #         list_contains (a YANG list holds every expected value) | each_has (every entry sets a leaf)
@@ -22,7 +22,7 @@ rules:
     description: Hostname matches the golden configuration
     path: native/hostname
     check: equals
-    expected: MNL-RTR-01
+    expected: MNL-SW-01
     severity: medium
 
   - id: SYS-002
@@ -49,8 +49,8 @@ rules:
     severity: medium
 
   - id: INT-001
-    description: GigabitEthernet1 is administratively up
-    path: interfaces/interface[name=GigabitEthernet1]/enabled
+    description: GigabitEthernet0/0 is administratively up
+    path: interfaces/interface[name=GigabitEthernet0/0]/enabled
     check: equals
     expected: "true"
     severity: critical
