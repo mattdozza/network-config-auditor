@@ -2,7 +2,7 @@
 
 Automated Network Configuration Auditor · IT26210 – System Integration and Architecture (DEVASC)
 
-Recorder: Crizza Malang
+Recorder: Matthew Mendoza · Scrum Leader: Crizza Malang
 
 <!-- Fill in every [ ] from your own notes. Delete this comment when done. -->
 
