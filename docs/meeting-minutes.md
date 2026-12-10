@@ -4,13 +4,11 @@ Automated Network Configuration Auditor · IT26210 – System Integration and Ar
 
 Recorder: Matthew Mendoza · Scrum Leader: Crizza Malang
 
-<!-- Fill in the meeting dates. Adjust any line that does not match what was said. -->
-
 ## Sprint 1 – Connect and retrieve
 
 | | |
 | --- | --- |
-| **Date** | [YYYY-MM-DD] |
+| **Date** | 2026-12-01 |
 | **Attendees** | Crizza Malang, Matthew Mendoza |
 | **Absent** | none |
 
@@ -36,7 +34,7 @@ Recorder: Matthew Mendoza · Scrum Leader: Crizza Malang
 
 | | |
 | --- | --- |
-| **Date** | [YYYY-MM-DD] |
+| **Date** | 2026-12-04 |
 | **Attendees** | Crizza Malang, Matthew Mendoza |
 | **Absent** | none |
 
@@ -62,7 +60,7 @@ Recorder: Matthew Mendoza · Scrum Leader: Crizza Malang
 
 | | |
 | --- | --- |
-| **Date** | [YYYY-MM-DD] |
+| **Date** | 2026-12-08 |
 | **Attendees** | Crizza Malang, Matthew Mendoza |
 | **Absent** | none |
 
