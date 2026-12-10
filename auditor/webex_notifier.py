@@ -1,5 +1,7 @@
 """Send audit alerts to a Webex Teams space through the Webex REST API."""
 
+from datetime import datetime, timezone
+
 import requests
 
 WEBEX_MESSAGES_URL = "https://webexapis.com/v1/messages"
@@ -10,8 +12,14 @@ class WebexError(Exception):
     """Raised when Webex returns a non-2xx response."""
 
 
-def build_alert(hostname, discrepancies, baseline_name):
-    """Format discrepancies as Webex markdown for a Level 1 Support Engineer."""
+def build_alert(hostname, discrepancies, baseline_name, results=None, audit_time=None):
+    """Format discrepancies as Webex markdown for a Level 1 Support Engineer.
+
+    results: the RuleResult list from comparator.audit(), used for the PASS/FAIL line.
+    audit_time: when the audit ran (datetime); defaults to now, in UTC.
+    """
+    if audit_time is None:
+        audit_time = datetime.now(timezone.utc)
     counts = {}
     for d in discrepancies:
         counts[d.severity] = counts.get(d.severity, 0) + 1
@@ -19,9 +27,13 @@ def build_alert(hostname, discrepancies, baseline_name):
 
     lines = [
         f"### ⚠️ Configuration drift on **{hostname}**",
-        f"Baseline: *{baseline_name}* — **{len(discrepancies)} discrepancies** ({summary})",
-        "",
+        f"Audit time: {audit_time.strftime('%Y-%m-%d %H:%M:%S %Z').strip()}  ",
+        f"Baseline: *{baseline_name}* — **{len(discrepancies)} discrepancies** ({summary})  ",
     ]
+    if results is not None:
+        passed = sum(1 for r in results if r.passed)
+        lines.append(f"Rules: **PASS {passed} / FAIL {len(results) - passed}**")
+    lines.append("")
     for d in discrepancies:
         lines.append(
             f"- **[{d.severity.upper()}] {d.rule_id}** {d.description}  \n"
