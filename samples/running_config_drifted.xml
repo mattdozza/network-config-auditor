@@ -4,16 +4,16 @@
 <data xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
   <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
     <version>17.9</version>
-    <hostname>MNL-RTR-01</hostname>
+    <hostname>MNL-SW-01</hostname>
     <banner>
       <motd>
-        <banner>^C Welcome to the lab router ^C</banner>
+        <banner>^C Welcome to the lab switch ^C</banner>
       </motd>
     </banner>
     <ip>
       <name-server>
-        <no-vrf>8.8.8.8</no-vrf>
-        <no-vrf>8.8.4.4</no-vrf>
+        <no-vrf-ordered>8.8.8.8</no-vrf-ordered>
+        <no-vrf-ordered>8.8.4.4</no-vrf-ordered>
       </name-server>
     </ip>
     <ntp>
@@ -29,7 +29,7 @@
   </native>
   <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
     <interface>
-      <name>GigabitEthernet1</name>
+      <name>GigabitEthernet0/0</name>
       <description>MANAGEMENT INTERFACE</description>
       <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:ethernetCsmacd</type>
       <enabled>true</enabled>
