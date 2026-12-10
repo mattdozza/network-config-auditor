@@ -12,8 +12,8 @@
     </banner>
     <ip>
       <name-server>
-        <no-vrf>8.8.8.8</no-vrf>
-        <no-vrf>8.8.4.4</no-vrf>
+        <no-vrf-ordered>8.8.8.8</no-vrf-ordered>
+        <no-vrf-ordered>8.8.4.4</no-vrf-ordered>
       </name-server>
     </ip>
     <ntp>

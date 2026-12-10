@@ -102,7 +102,9 @@ def summarize(config):
     return {
         "hostname": resolve(config, "native/hostname"),
         "banner": resolve(config, "native/banner/motd/banner"),
-        "dns_servers": [str(s) for s in list_entries(config, "native/ip/name-server/no-vrf")],
+        # IOS XE 26.x uses name-server/no-vrf-ordered; 17.x used name-server/no-vrf.
+        "dns_servers": [str(s) for s in (list_entries(config, "native/ip/name-server/no-vrf-ordered")
+                                         or list_entries(config, "native/ip/name-server/no-vrf"))],
         "ntp_servers": [
             s.get("ip-address") if isinstance(s, dict) else s
             for s in list_entries(config, "native/ntp/server/server-list")

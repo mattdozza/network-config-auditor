@@ -74,7 +74,7 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(result[0].actual, "10.10.20.1, 192.168.1.100")
 
     def test_list_contains_leaf_list(self):
-        self.assertEqual(self.run_rule(path="native/ip/name-server/no-vrf", check="list_contains",
+        self.assertEqual(self.run_rule(path="native/ip/name-server/no-vrf-ordered", check="list_contains",
                                        expected=["8.8.8.8", "8.8.4.4"]), [])
 
     def test_each_has_reports_each_offending_entry(self):

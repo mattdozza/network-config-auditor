@@ -66,7 +66,7 @@ The YANG models define the structure of the configuration; the baseline defines 
 | SYS-001 | Hostname | `native/hostname` |
 | SYS-002 | Login banner | `native/banner/motd/banner` |
 | SYS-003 | NTP servers | `native/ntp/server/server-list` |
-| SYS-004 | DNS servers | `native/ip/name-server/no-vrf` |
+| SYS-004 | DNS servers | `native/ip/name-server/no-vrf-ordered` |
 | INT-001 | GigabitEthernet0/0 admin status | `interfaces/interface[name=GigabitEthernet0/0]/enabled` |
 | INT-002 | Interface descriptions | `interfaces/interface/description` |
 | INT-003 | Loopback0 exists | `interfaces/interface[name=Loopback0]` |
