@@ -86,6 +86,37 @@ Each rule names a YANG node path, a check and a severity:
 
 Checks: `equals`, `not_equals`, `contains`, `matches` (regex), `present`, `absent`, `list_contains`, `each_has`.
 
+## Webex setup
+
+The auditor posts alerts as a **Webex bot**, so it needs a bot token and the ID of the space to post in.
+
+1. **Create the bot.** Sign in at [developer.webex.com](https://developer.webex.com), open *My Webex Apps → Create a New App → Create a Bot*, and give it a name, a username and an icon. Copy the **Bot access token** shown after you create it. Webex shows it only once (you can regenerate it later).
+2. **Create the space.** In the Webex app, create a space called **Level 1 Support** and add the support engineers.
+3. **Add the bot to the space.** In the space, choose *Add people* and enter the bot's username (`<name>@webex.bot`). A bot can post only in spaces it belongs to.
+4. **Get the room ID.** List the bot's spaces with its token:
+
+   ```bash
+   curl -H "Authorization: Bearer $WEBEX_BOT_TOKEN" https://webexapis.com/v1/rooms
+   ```
+
+   Copy the `id` of the item whose `title` is `Level 1 Support`. You can also use *Try it* on the [List Rooms](https://developer.webex.com/docs/api/v1/rooms/list-rooms) page.
+5. **Configure the auditor.** Put both values in `.env` (never commit this file):
+
+   ```
+   WEBEX_BOT_TOKEN=<bot access token>
+   WEBEX_ROOM_ID=<room id>
+   ```
+
+6. **Send a test alert.** Run the drifted sample with alerts on:
+
+   ```bash
+   python -m auditor --mock samples/running_config_drifted.xml
+   ```
+
+   The output ends with `[webex] Alert sent to Level 1 Support (message ...)` and the alert appears in the space. A `401` error means the token is wrong; a `404` usually means the bot isn't in the space or the room ID is wrong.
+
+In Jenkins, the same values are stored as the credentials `webex-bot-token` and `webex-room-id`.
+
 ## Demo
 
 1. Make the router compliant (on the router CLI):
