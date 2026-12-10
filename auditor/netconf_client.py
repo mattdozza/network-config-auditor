@@ -7,7 +7,7 @@ lxml dependency can't load (for example, when Windows Smart App Control blocks l
 
 # Subtree filter: only the two YANG models the baseline is written against.
 RUNNING_CONFIG_FILTER = """
-<filter type="subtree">
+<filter xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" type="subtree">
   <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native"/>
   <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>
 </filter>

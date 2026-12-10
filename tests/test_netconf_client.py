@@ -1,6 +1,7 @@
 import sys
 import types
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 from auditor import netconf_client
@@ -30,6 +31,12 @@ class FetchRunningConfigTests(unittest.TestCase):
         self.assertEqual(get_kwargs["source"], "running")
         self.assertIn("Cisco-IOS-XE-native", get_kwargs["filter"])
         self.assertIn("ietf-interfaces", get_kwargs["filter"])
+
+    def test_filter_is_in_netconf_base_namespace(self):
+        # IOS XE 26 rejects an unqualified <filter> with "unknown-element".
+        root = ET.fromstring(netconf_client.RUNNING_CONFIG_FILTER)
+        self.assertEqual(root.tag, "{urn:ietf:params:xml:ns:netconf:base:1.0}filter")
+        self.assertEqual(root.get("type"), "subtree")
 
     def test_connection_failure_wrapped(self):
         with fake_ncclient(mock.MagicMock(side_effect=OSError("timed out"))):
