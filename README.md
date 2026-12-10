@@ -28,7 +28,7 @@ flowchart LR
 ## Quick start
 
 ```bash
-git clone https://github.com/<team>/network-config-auditor.git
+git clone https://github.com/mattdozza/network-config-auditor.git
 cd network-config-auditor
 python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
