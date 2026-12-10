@@ -53,7 +53,8 @@ def run(argv=None):
         report.print_running_config(summary)
 
     baseline_name = baseline.get("name", args.baseline)
-    report.print_compliance_table(comparator.audit(config, baseline))
+    results = comparator.audit(config, baseline)
+    report.print_compliance_table(results)
     discrepancies = comparator.compare(config, baseline)
     report.print_discrepancies(discrepancies)
     path = report.write_report(args.output, summary["hostname"], baseline_name,
@@ -64,7 +65,7 @@ def run(argv=None):
         if settings.webex_enabled:
             try:
                 markdown = webex_notifier.build_alert(
-                    summary["hostname"], discrepancies, baseline_name)
+                    summary["hostname"], discrepancies, baseline_name, results)
                 msg_id = webex_notifier.send_message(
                     settings.webex_token, settings.webex_room_id, markdown)
                 print(f"[webex] Alert sent to Level 1 Support (message {msg_id}).")
