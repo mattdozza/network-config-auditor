@@ -1,13 +1,19 @@
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
 from auditor import webex_notifier
-from auditor.comparator import Discrepancy
+from auditor.comparator import Discrepancy, RuleResult
 
 
 def sample(n=1):
     return [Discrepancy(f"R-{i}", "HTTP server disabled", "native/ip/http/server",
                         "false", "true", "high") for i in range(n)]
+
+
+def results(passed, failed):
+    return ([RuleResult(f"P-{i}", "ok", "x", "x", "low", True) for i in range(passed)]
+            + [RuleResult(f"F-{i}", "bad", "x", "y", "high", False) for i in range(failed)])
 
 
 class BuildAlertTests(unittest.TestCase):
@@ -16,6 +22,24 @@ class BuildAlertTests(unittest.TestCase):
         self.assertIn("Cat8000V", text)
         self.assertIn("2 discrepancies", text)
         self.assertIn("native/ip/http/server", text)
+
+    def test_alert_shows_audit_time(self):
+        when = datetime(2026, 12, 10, 14, 30, 5, tzinfo=timezone.utc)
+        text = webex_notifier.build_alert("Cat8000V", sample(1), "Baseline v1", audit_time=when)
+        self.assertIn("Audit time: 2026-12-10 14:30:05 UTC", text)
+
+    def test_alert_defaults_to_current_time(self):
+        text = webex_notifier.build_alert("Cat8000V", sample(1), "Baseline v1")
+        self.assertIn(f"Audit time: {datetime.now(timezone.utc):%Y-%m-%d}", text)
+
+    def test_alert_shows_pass_fail_summary(self):
+        text = webex_notifier.build_alert("Cat8000V", sample(2), "Baseline v1",
+                                          results=results(6, 2))
+        self.assertIn("PASS 6 / FAIL 2", text)
+
+    def test_summary_omitted_without_results(self):
+        text = webex_notifier.build_alert("Cat8000V", sample(1), "Baseline v1")
+        self.assertNotIn("PASS", text)
 
     def test_long_alert_is_truncated(self):
         text = webex_notifier.build_alert("Cat8000V", sample(200), "Baseline v1")
