@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sample NETCONF get-config reply that satisfies every rule in the golden configuration. -->
+<data xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+  <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+    <version>17.9</version>
+    <hostname>MNL-RTR-01</hostname>
+    <banner>
+      <motd>
+        <banner>^C Authorized access only. Activity is monitored. ^C</banner>
+      </motd>
+    </banner>
+    <ip>
+      <name-server>
+        <no-vrf>8.8.8.8</no-vrf>
+        <no-vrf>8.8.4.4</no-vrf>
+      </name-server>
+    </ip>
+    <ntp>
+      <server xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-ntp">
+        <server-list>
+          <ip-address>10.10.20.1</ip-address>
+        </server-list>
+        <server-list>
+          <ip-address>10.10.20.2</ip-address>
+        </server-list>
+      </server>
+    </ntp>
+  </native>
+  <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+    <interface>
+      <name>GigabitEthernet1</name>
+      <description>MANAGEMENT INTERFACE</description>
+      <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:ethernetCsmacd</type>
+      <enabled>true</enabled>
+    </interface>
+    <interface>
+      <name>Loopback0</name>
+      <description>Router ID</description>
+      <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:softwareLoopback</type>
+      <enabled>true</enabled>
+      <ipv4 xmlns="urn:ietf:params:xml:ns:yang:ietf-ip">
+        <address>
+          <ip>10.255.255.1</ip>
+          <netmask>255.255.255.255</netmask>
+        </address>
+      </ipv4>
+    </interface>
+  </interfaces>
+</data>

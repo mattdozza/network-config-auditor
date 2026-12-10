@@ -1,0 +1,146 @@
+# Automated Network Configuration Auditor
+
+A Python tool that pulls the **running-config** of a Cisco IOS XE router over **NETCONF**, checks it against a standardized baseline written as **YANG data-model paths**, and alerts **Level 1 Support Engineers** in a **Webex Teams** space when it finds discrepancies.
+
+IT26210 – System Integration and Architecture (DEVASC) · Final Project
+
+## How it works
+
+```mermaid
+flowchart LR
+    Dev[Developer] -- git push --> GH[GitHub repo]
+    GH -- webhook --> J[Jenkins pipeline]
+    J -- lint + unit tests --> J
+    J -- python -m auditor --> A[Auditor]
+    A -- "NETCONF get-config (SSH :830)" --> R[Cat8000V router]
+    R -- YANG XML --> A
+    B[(baselines/*.yaml<br/>YANG paths)] --> A
+    A -- "HTTPS POST /v1/messages" --> W[Webex Teams space<br/>Level 1 Support]
+    A --> O[(output/ JSON report<br/>+ XML snapshot)]
+```
+
+1. `netconf_client.py` opens a NETCONF session with `ncclient` and runs `<get-config>` on the `running` datastore, filtered to the `Cisco-IOS-XE-native` and `ietf-interfaces` YANG models.
+2. `parser.py` turns the XML reply into Python dicts and resolves YANG-style paths such as `interfaces/interface[name=GigabitEthernet1]/enabled`.
+3. `comparator.py` compares each parameter with the golden configuration in `baselines/iosxe_baseline.yaml` and builds an Expected vs. Actual compliance table.
+4. `webex_notifier.py` formats them as markdown and posts them to the support space through the Webex REST API.
+5. `report.py` prints the running-config and the compliance table, and saves a JSON report plus the raw XML snapshot to `output/`.
+
+## Quick start
+
+```bash
+git clone https://github.com/<team>/network-config-auditor.git
+cd network-config-auditor
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env    # then fill in device and Webex values
+```
+
+Run against the device:
+
+```bash
+python -m auditor
+```
+
+Run offline against a saved config (no router or Webex needed):
+
+```bash
+python -m auditor --mock samples/running_config_drifted.xml --no-alert
+```
+
+| Option | Purpose |
+| --- | --- |
+| `--baseline FILE` | Baseline to audit against (default `baselines/iosxe_baseline.yaml`) |
+| `--mock FILE` | Read the running-config from an XML file instead of the device |
+| `--no-alert` | Do not post to Webex Teams |
+| `--output DIR` | Where reports and snapshots are written (default `output/`) |
+| `--quiet` | Skip printing the running-config |
+
+Exit codes: `0` compliant · `1` discrepancies found · `2` error (device unreachable, bad baseline).
+
+## The golden configuration
+
+The YANG models define the structure of the configuration; the baseline defines the values the organization expects. It audits 8 parameters:
+
+| Rule | Parameter | YANG path |
+| --- | --- | --- |
+| SYS-001 | Hostname | `native/hostname` |
+| SYS-002 | Login banner | `native/banner/motd/banner` |
+| SYS-003 | NTP servers | `native/ntp/server/server-list` |
+| SYS-004 | DNS servers | `native/ip/name-server/no-vrf` |
+| INT-001 | GigabitEthernet1 admin status | `interfaces/interface[name=GigabitEthernet1]/enabled` |
+| INT-002 | Interface descriptions | `interfaces/interface/description` |
+| INT-003 | Loopback0 exists | `interfaces/interface[name=Loopback0]` |
+| INT-004 | Loopback0 IPv4 address | `interfaces/interface[name=Loopback0]/ipv4/address/ip` |
+
+Each rule names a YANG node path, a check and a severity:
+
+```yaml
+- id: SYS-003
+  description: Approved NTP servers are configured
+  path: native/ntp/server/server-list     # Cisco-IOS-XE-native
+  check: list_contains
+  field: ip-address
+  expected: [10.10.20.1, 10.10.20.2]
+  severity: high
+```
+
+Checks: `equals`, `not_equals`, `contains`, `matches` (regex), `present`, `absent`, `list_contains`, `each_has`.
+
+## Demo
+
+1. Make the router compliant (on the router CLI):
+
+   ```
+   hostname MNL-RTR-01
+   banner motd ^Authorized access only. Activity is monitored.^
+   ntp server 10.10.20.1
+   ntp server 10.10.20.2
+   ip name-server 8.8.8.8 8.8.4.4
+   interface Loopback0
+    description Router ID
+    ip address 10.255.255.1 255.255.255.255
+   ```
+
+   Give every interface a description, then run `python -m auditor`: every row passes.
+2. Introduce drift by hand: `banner motd ^Welcome to the lab router^` and `no ntp server 10.10.20.2`.
+3. Run `python -m auditor` again: the table shows the failures and the alert appears in the Webex room.
+4. Push a commit to GitHub and show Jenkins running the tests.
+
+The DevNet sandbox is shared, so other users may change it. Adjust the expected values in the baseline if needed.
+
+## Tests and CI/CD
+
+```bash
+python -m pytest          # 36 unit tests, NETCONF and Webex are mocked
+flake8 auditor tests
+```
+
+The `Jenkinsfile` runs on every push: install → lint → unit tests (JUnit report) → smoke audit of the sample config → live NETCONF audit on `main`. A live audit that finds drift marks the build **UNSTABLE** and sends the Webex alert. Credentials (`iosxe-sandbox`, `webex-bot-token`, `webex-room-id`) are stored in Jenkins, never in the repo.
+
+## Branching strategy
+
+- `main` is always deployable and protected; changes arrive only by pull request.
+- `develop` collects finished features for the sprint.
+- Feature branches: `feature/<short-name>` (e.g. `feature/webex-alerts`), one per backlog item.
+- Each pull request needs one reviewer's approval and a green Jenkins build before merge.
+
+## Project structure
+
+```
+auditor/            Python package (cli, netconf_client, parser, comparator, webex_notifier, report)
+baselines/          YANG-path baseline rules (YAML)
+samples/            Saved NETCONF replies for offline demos and tests
+tests/              unittest test suite
+Jenkinsfile         CI/CD pipeline
+```
+
+## Team
+
+| Proponent | Role |
+| --- | --- |
+| Matthew Mendoza | Scrum Leader / Network Automation Developer |
+| Crizza Malang | Recorder / API Integration & QA Engineer |
+
+## Limitations
+
+Built for lab use: it audits and reports but does not fix drift; IOS XE only; IPv4 only; routing protocols, ACLs and QoS are not audited; credentials live in environment variables, not a vault; one device per run.

@@ -1,0 +1,76 @@
+# Golden configuration (baseline) for the lab Cisco IOS XE router.
+#
+# The YANG models define the STRUCTURE of the configuration; this file defines the
+# VALUES the organization expects. Every path is a node path in a YANG model:
+#   native/...      -> Cisco-IOS-XE-native   (http://cisco.com/ns/yang/Cisco-IOS-XE-native)
+#   interfaces/...  -> ietf-interfaces (RFC 8343), with ietf-ip (RFC 8344) for IPv4
+#
+# Before a live demo, set the expected values below to match your router.
+#
+# Checks: equals | not_equals | contains | matches (regex) | present | absent
+#         list_contains (a YANG list holds every expected value) | each_has (every entry sets a leaf)
+# Severities: critical | high | medium | low
+
+name: Lab IOS XE Golden Configuration v1.0
+yang_models:
+  - Cisco-IOS-XE-native
+  - ietf-interfaces
+  - ietf-ip
+
+rules:
+  - id: SYS-001
+    description: Hostname matches the golden configuration
+    path: native/hostname
+    check: equals
+    expected: MNL-RTR-01
+    severity: medium
+
+  - id: SYS-002
+    description: Login banner has the approved warning
+    path: native/banner/motd/banner
+    check: contains
+    expected: Authorized access only
+    severity: medium
+
+  - id: SYS-003
+    description: Approved NTP servers are configured
+    path: native/ntp/server/server-list
+    check: list_contains
+    field: ip-address
+    expected: [10.10.20.1, 10.10.20.2]
+    severity: high
+
+  - id: SYS-004
+    description: Approved DNS servers are configured
+    # IOS XE 16.x/17.x model name servers as a leaf-list under name-server/no-vrf
+    path: native/ip/name-server/no-vrf
+    check: list_contains
+    expected: [8.8.8.8, 8.8.4.4]
+    severity: medium
+
+  - id: INT-001
+    description: GigabitEthernet1 is administratively up
+    path: interfaces/interface[name=GigabitEthernet1]/enabled
+    check: equals
+    expected: "true"
+    severity: critical
+
+  - id: INT-002
+    description: Every interface has a description
+    path: interfaces/interface
+    check: each_has
+    field: description
+    severity: low
+
+  - id: INT-003
+    description: Loopback0 exists
+    path: interfaces/interface[name=Loopback0]
+    check: present
+    severity: high
+
+  - id: INT-004
+    description: Loopback0 has the approved IPv4 address
+    path: interfaces/interface[name=Loopback0]/ipv4/address/ip
+    check: equals
+    expected: 10.255.255.1
+    severity: high
