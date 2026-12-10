@@ -169,8 +169,8 @@ Jenkinsfile         CI/CD pipeline
 
 | Proponent | Role |
 | --- | --- |
-| Matthew Mendoza | Scrum Leader / Network Automation Developer |
-| Crizza Malang | Recorder / API Integration & QA Engineer |
+| Crizza Malang | Scrum Leader / API Integration & QA Engineer |
+| Matthew Mendoza | Recorder / Network Automation Developer |
 
 ## Limitations
 
