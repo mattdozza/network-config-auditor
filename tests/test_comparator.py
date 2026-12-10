@@ -45,9 +45,9 @@ class CheckTests(unittest.TestCase):
         return comparator.compare(self.config, rule(**kwargs))
 
     def test_equals_pass_and_fail(self):
-        self.assertEqual(self.run_rule(path="native/hostname", check="equals", expected="MNL-RTR-01"), [])
+        self.assertEqual(self.run_rule(path="native/hostname", check="equals", expected="MNL-SW-01"), [])
         result = self.run_rule(path="native/hostname", check="equals", expected="CEB-RTR-02")
-        self.assertEqual(result[0].actual, "MNL-RTR-01")
+        self.assertEqual(result[0].actual, "MNL-SW-01")
 
     def test_not_equals(self):
         path = "interfaces/interface[name=GigabitEthernet2]/enabled"
@@ -65,7 +65,7 @@ class CheckTests(unittest.TestCase):
 
     def test_matches_regex(self):
         self.assertEqual(self.run_rule(path="native/hostname", check="matches",
-                                       expected="[A-Z]{3}-RTR-[0-9]{2}"), [])
+                                       expected="[A-Z]{3}-(RTR|SW)-[0-9]{2}"), [])
 
     def test_list_contains_reports_each_missing_value(self):
         result = self.run_rule(path="native/ntp/server/server-list", check="list_contains",
@@ -74,7 +74,7 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(result[0].actual, "10.10.20.1, 192.168.1.100")
 
     def test_list_contains_leaf_list(self):
-        self.assertEqual(self.run_rule(path="native/ip/name-server/no-vrf", check="list_contains",
+        self.assertEqual(self.run_rule(path="native/ip/name-server/no-vrf-ordered", check="list_contains",
                                        expected=["8.8.8.8", "8.8.4.4"]), [])
 
     def test_each_has_reports_each_offending_entry(self):
@@ -94,7 +94,7 @@ class AuditTableTests(unittest.TestCase):
         self.assertFalse(by_id["SYS-003"].passed)
         self.assertEqual(by_id["SYS-003"].expected, "10.10.20.1, 10.10.20.2")
         self.assertTrue(by_id["SYS-001"].passed)
-        self.assertEqual(by_id["SYS-001"].actual, "MNL-RTR-01")
+        self.assertEqual(by_id["SYS-001"].actual, "MNL-SW-01")
         self.assertEqual(by_id["INT-002"].actual, "missing on GigabitEthernet2")
 
     def test_compliant_config_passes_every_row(self):

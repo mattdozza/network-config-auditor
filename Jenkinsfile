@@ -3,7 +3,7 @@
 // Jenkins server cannot be reached from GitHub, e.g. inside the DEVASC VM).
 //
 // Jenkins credentials to create (Manage Jenkins > Credentials):
-//   iosxe-sandbox    Username with password  (NETCONF login for the router)
+//   iosxe-sandbox    Username with password  (NETCONF login for the switch)
 //   webex-bot-token  Secret text             (Webex bot access token)
 //   webex-room-id    Secret text             (Level 1 Support space id)
 
@@ -27,7 +27,7 @@ pipeline {
     }
 
     environment {
-        DEVICE_HOST = 'devnetsandboxiosxe.cisco.com'
+        DEVICE_HOST = '10.10.20.181'   // DevNet Catalyst 9300 sandbox, reached over the sandbox VPN
         DEVICE_PORT = '830'
     }
 

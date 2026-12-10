@@ -1,6 +1,6 @@
 # Automated Network Configuration Auditor
 
-A Python tool that pulls the **running-config** of a Cisco IOS XE router over **NETCONF**, checks it against a standardized baseline written as **YANG data-model paths**, and alerts **Level 1 Support Engineers** in a **Webex Teams** space when it finds discrepancies.
+A Python tool that pulls the **running-config** of a Cisco IOS XE device over **NETCONF**, checks it against a standardized baseline written as **YANG data-model paths**, and alerts **Level 1 Support Engineers** in a **Webex Teams** space when it finds discrepancies.
 
 IT26210 – System Integration and Architecture (DEVASC) · Final Project
 
@@ -12,7 +12,7 @@ flowchart LR
     GH -- webhook --> J[Jenkins pipeline]
     J -- lint + unit tests --> J
     J -- python -m auditor --> A[Auditor]
-    A -- "NETCONF get-config (SSH :830)" --> R[Cat8000V router]
+    A -- "NETCONF get-config (SSH :830)" --> R[Catalyst 9300 switch]
     R -- YANG XML --> A
     B[(baselines/*.yaml<br/>YANG paths)] --> A
     A -- "HTTPS POST /v1/messages" --> W[Webex Teams space<br/>Level 1 Support]
@@ -20,7 +20,7 @@ flowchart LR
 ```
 
 1. `netconf_client.py` opens a NETCONF session with `ncclient` and runs `<get-config>` on the `running` datastore, filtered to the `Cisco-IOS-XE-native` and `ietf-interfaces` YANG models.
-2. `parser.py` turns the XML reply into Python dicts and resolves YANG-style paths such as `interfaces/interface[name=GigabitEthernet1]/enabled`.
+2. `parser.py` turns the XML reply into Python dicts and resolves YANG-style paths such as `interfaces/interface[name=GigabitEthernet0/0]/enabled`.
 3. `comparator.py` compares each parameter with the golden configuration in `baselines/iosxe_baseline.yaml` and builds an Expected vs. Actual compliance table.
 4. `webex_notifier.py` formats them as markdown and posts them to the support space through the Webex REST API.
 5. `report.py` prints the running-config and the compliance table, and saves a JSON report plus the raw XML snapshot to `output/`.
@@ -41,7 +41,7 @@ Run against the device:
 python -m auditor
 ```
 
-Run offline against a saved config (no router or Webex needed):
+Run offline against a saved config (no device or Webex needed):
 
 ```bash
 python -m auditor --mock samples/running_config_drifted.xml --no-alert
@@ -66,8 +66,8 @@ The YANG models define the structure of the configuration; the baseline defines 
 | SYS-001 | Hostname | `native/hostname` |
 | SYS-002 | Login banner | `native/banner/motd/banner` |
 | SYS-003 | NTP servers | `native/ntp/server/server-list` |
-| SYS-004 | DNS servers | `native/ip/name-server/no-vrf` |
-| INT-001 | GigabitEthernet1 admin status | `interfaces/interface[name=GigabitEthernet1]/enabled` |
+| SYS-004 | DNS servers | `native/ip/name-server/no-vrf-ordered` |
+| INT-001 | GigabitEthernet0/0 admin status | `interfaces/interface[name=GigabitEthernet0/0]/enabled` |
 | INT-002 | Interface descriptions | `interfaces/interface/description` |
 | INT-003 | Loopback0 exists | `interfaces/interface[name=Loopback0]` |
 | INT-004 | Loopback0 IPv4 address | `interfaces/interface[name=Loopback0]/ipv4/address/ip` |
@@ -86,12 +86,45 @@ Each rule names a YANG node path, a check and a severity:
 
 Checks: `equals`, `not_equals`, `contains`, `matches` (regex), `present`, `absent`, `list_contains`, `each_has`.
 
-## Demo
+## Webex setup
 
-1. Make the router compliant (on the router CLI):
+The auditor posts alerts as a **Webex bot**, so it needs a bot token and the ID of the space to post in.
+
+1. **Create the bot.** Sign in at [developer.webex.com](https://developer.webex.com), open *My Webex Apps → Create a New App → Create a Bot*, and give it a name, a username and an icon. Copy the **Bot access token** shown after you create it. Webex shows it only once (you can regenerate it later).
+2. **Create the space.** In the Webex app, create a space called **Level 1 Support** and add the support engineers.
+3. **Add the bot to the space.** In the space, choose *Add people* and enter the bot's username (`<name>@webex.bot`). A bot can post only in spaces it belongs to.
+4. **Get the room ID.** List the bot's spaces with its token:
+
+   ```bash
+   curl -H "Authorization: Bearer $WEBEX_BOT_TOKEN" https://webexapis.com/v1/rooms
+   ```
+
+   Copy the `id` of the item whose `title` is `Level 1 Support`. You can also use *Try it* on the [List Rooms](https://developer.webex.com/docs/api/v1/rooms/list-rooms) page.
+5. **Configure the auditor.** Put both values in `.env` (never commit this file):
 
    ```
-   hostname MNL-RTR-01
+   WEBEX_BOT_TOKEN=<bot access token>
+   WEBEX_ROOM_ID=<room id>
+   ```
+
+6. **Send a test alert.** Run the drifted sample with alerts on:
+
+   ```bash
+   python -m auditor --mock samples/running_config_drifted.xml
+   ```
+
+   The output ends with `[webex] Alert sent to Level 1 Support (message ...)` and the alert appears in the space. A `401` error means the token is wrong; a `404` usually means the bot isn't in the space or the room ID is wrong.
+
+In Jenkins, the same values are stored as the credentials `webex-bot-token` and `webex-room-id`.
+
+## Demo
+
+The demo target is the DevNet **Catalyst 9300** on-demand sandbox (IOS XE 26.02), reached at `10.10.20.181` over the sandbox VPN.
+
+1. Make the switch compliant (SSH to it, then `configure terminal`):
+
+   ```
+   hostname MNL-SW-01
    banner motd ^Authorized access only. Activity is monitored.^
    ntp server 10.10.20.1
    ntp server 10.10.20.2
@@ -99,14 +132,27 @@ Checks: `equals`, `not_equals`, `contains`, `matches` (regex), `present`, `absen
    interface Loopback0
     description Router ID
     ip address 10.255.255.1 255.255.255.255
+   interface GigabitEthernet0/0
+    description Management
+   interface range TenGigabitEthernet1/0/1 - 24
+    description Access port
+   interface range TenGigabitEthernet1/1/1 - 8
+    description Uplink
+   interface range TwentyFiveGigE1/1/1 - 8
+    description Uplink
+   interface range HundredGigE1/1/1 - 2
+    description Uplink
+   interface Vlan1
+    description Default VLAN
+   end
    ```
 
-   Give every interface a description, then run `python -m auditor`: every row passes.
-2. Introduce drift by hand: `banner motd ^Welcome to the lab router^` and `no ntp server 10.10.20.2`.
+   Run `python -m auditor`: every row passes.
+2. Introduce drift by hand: `banner motd ^Welcome to the lab switch^` and `no ntp server 10.10.20.2`.
 3. Run `python -m auditor` again: the table shows the failures and the alert appears in the Webex room.
 4. Push a commit to GitHub and show Jenkins running the tests.
 
-The DevNet sandbox is shared, so other users may change it. Adjust the expected values in the baseline if needed.
+Do not change the sandbox's user accounts, reload the switch or change its software image.
 
 ## Tests and CI/CD
 
@@ -138,8 +184,8 @@ Jenkinsfile         CI/CD pipeline
 
 | Proponent | Role |
 | --- | --- |
-| Matthew Mendoza | Scrum Leader / Network Automation Developer |
-| Crizza Malang | Recorder / API Integration & QA Engineer |
+| Crizza Malang | Scrum Leader / API Integration & QA Engineer |
+| Matthew Mendoza | Recorder / Network Automation Developer |
 
 ## Limitations
 
