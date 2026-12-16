@@ -1,0 +1,25 @@
+# Change request raised by a Level 1 Support Engineer.
+# Run it with:  python -m auditor.change --request changes/l1_request.yaml
+#
+# Allowed change types (see auditor/changes.py):
+#   interface_description  ietf-interfaces            description of an existing interface
+#   loopback               ietf-interfaces + ietf-ip  create (or delete) a Loopback with an IPv4 address
+#   banner                 Cisco-IOS-XE-native        message-of-the-day banner
+# GigabitEthernet0/0 (management) and Loopback0 (router ID) are protected.
+
+ticket: INC-1042
+requested_by: L1 SE Crizza Malang
+changes:
+  - type: interface_description
+    interface: TenGigabitEthernet1/0/1
+    description: ACME Corp - Floor 3 - Desk 12
+
+  - type: loopback
+    interface: Loopback100
+    ip: 10.100.100.1
+    netmask: 255.255.255.255
+    description: ACME Corp - service test loopback
+
+  - type: banner
+    # Keeps the approved warning text, so the baseline audit (SYS-002) still passes.
+    text: Authorized access only. Activity is monitored. Maintenance window Sat 02:00-04:00.

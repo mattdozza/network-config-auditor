@@ -15,7 +15,7 @@ def print_running_config(summary):
     print(" Interfaces  :")
     for intf in summary["interfaces"]:
         state = "up  " if str(intf["enabled"]).lower() == "true" else "down"
-        print(f"   [{state}] {intf['name']:<20} {intf['ipv4'] or '':<16} "
+        print(f"   [{state}] {intf['name']:<24} {intf['ipv4'] or '':<16} "
               f"{intf['description'] or '(no description)'}")
     print()
 

@@ -38,3 +38,63 @@ def fetch_running_config(host, port, username, password, timeout=30):
             return reply.data_xml
     except Exception as exc:  # ncclient raises many transport/rpc types
         raise NetconfError(f"NETCONF get-config failed on {host}:{port}: {exc}") from exc
+
+
+SAVE_CONFIG_RPC = '<save-config xmlns="http://cisco.com/yang/cisco-ia"/>'
+
+
+def open_session(host, port, username, password, timeout=30):
+    """Open a NETCONF-over-SSH session for several RPCs (used by the change workflow).
+
+    Use it as a context manager: `with open_session(...) as session:`.
+    """
+    try:
+        from ncclient import manager
+
+        return manager.connect(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            hostkey_verify=False,  # lab/sandbox only; see Limitations
+            device_params={"name": "iosxe"},
+            allow_agent=False,
+            look_for_keys=False,
+            timeout=timeout,
+        )
+    except Exception as exc:
+        raise NetconfError(f"NETCONF connection to {host}:{port} failed: {exc}") from exc
+
+
+def get_running(session):
+    """<get-config> on the running datastore with the same YANG subtree filter."""
+    try:
+        return session.get_config(source="running", filter=RUNNING_CONFIG_FILTER).data_xml
+    except Exception as exc:
+        raise NetconfError(f"NETCONF get-config failed: {exc}") from exc
+
+
+def edit_running(session, payload):
+    """Apply one <edit-config> payload (default operation: merge).
+
+    IOS XE exposes a writable running datastore by default. If the device advertises
+    :candidate instead, the change goes to the candidate and is committed.
+    """
+    try:
+        if any(":candidate" in cap for cap in session.server_capabilities):
+            session.edit_config(target="candidate", config=payload)
+            session.commit()
+        else:
+            session.edit_config(target="running", config=payload)
+    except Exception as exc:
+        raise NetconfError(f"NETCONF edit-config failed: {exc}") from exc
+
+
+def save_config(session):
+    """Copy running-config to startup-config (cisco-ia:save-config RPC)."""
+    try:
+        from ncclient.xml_ import to_ele
+
+        session.dispatch(to_ele(SAVE_CONFIG_RPC))
+    except Exception as exc:
+        raise NetconfError(f"NETCONF save-config failed: {exc}") from exc

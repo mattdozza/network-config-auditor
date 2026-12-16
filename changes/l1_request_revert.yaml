@@ -1,0 +1,16 @@
+# Undo INC-1042 and return the switch to the golden configuration.
+# Run it with:  python -m auditor.change --request changes/l1_request_revert.yaml
+
+ticket: INC-1042-REVERT
+requested_by: L2 NE Matthew Mendoza
+changes:
+  - type: interface_description
+    interface: TenGigabitEthernet1/0/1
+    description: Access port
+
+  - type: loopback
+    interface: Loopback100
+    delete: true
+
+  - type: banner
+    text: Authorized access only. Activity is monitored.

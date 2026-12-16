@@ -154,14 +154,61 @@ The demo target is the DevNet **Catalyst 9300** on-demand sandbox (IOS XE 26.02)
 
 Do not change the sandbox's user accounts, reload the switch or change its software image.
 
+## L1 change requests (Project Activity 5)
+
+Level 1 Support Engineers have no management access to the network, so simple customer requests used to be escalated to L2. `python -m auditor.change` lets an L1 engineer apply a pre-approved change request, and it runs the whole process:
+
+1. **Verify the current running-config.** NETCONF `<get-config>` on `running`, printed as a summary and saved as `*_before.xml`.
+2. **Make the changes.** One NETCONF `<edit-config>` (merge) per change, built from YANG models.
+3. **Verify the changes.** `<get-config>` again; each changed YANG leaf is checked (PASS/FAIL).
+4. **Verify the new running-config.** Summary, a before/after diff, and the golden-configuration audit, saved as `*_after.xml` plus a `*_change.json` report.
+5. **Notify Webex Teams.** A markdown message to the L1/L2 space (same bot and room as the audit alerts).
+
+```mermaid
+flowchart LR
+    L1[L1 SE] -- change request YAML --> C[python -m auditor.change]
+    C -- "1. get-config" --> R[Catalyst 9300]
+    C -- "2. edit-config (YANG XML)" --> R
+    C -- "3-4. get-config + verify + audit" --> R
+    C -- "5. POST /v1/messages" --> W[Webex space: L1 + L2 SEs]
+```
+
+The three changes in `changes/l1_request.yaml`:
+
+| # | Change | YANG model | Node |
+| --- | --- | --- | --- |
+| 1 | Description on `TenGigabitEthernet1/0/1` | `ietf-interfaces` (RFC 8343) | `interfaces/interface/description` |
+| 2 | New `Loopback100` with `10.100.100.1/32` | `ietf-interfaces` + `ietf-ip` (RFC 8344) | `interface/ipv4/address` |
+| 3 | MOTD banner with a maintenance notice | `Cisco-IOS-XE-native` | `native/banner/motd/banner` |
+
+```bash
+python -m auditor.change --dry-run                                  # show the NETCONF payloads only
+python -m auditor.change                                            # apply to the switch, notify Webex
+python -m auditor.change --request changes/l1_request_revert.yaml   # undo, back to the baseline
+python -m auditor.change --mock samples/running_config_compliant.xml --no-alert   # offline
+```
+
+| Option | Purpose |
+| --- | --- |
+| `--request FILE` | Change request to apply (default `changes/l1_request.yaml`) |
+| `--dry-run` | Print the `<edit-config>` payloads and stop |
+| `--mock FILE` | Apply the changes to a saved running-config instead of the device |
+| `--save` | Copy running-config to startup-config (`cisco-ia:save-config`) after every change verifies |
+| `--no-alert` | Do not post to Webex Teams |
+| `--baseline FILE`, `--output DIR` | As for the auditor |
+
+Exit codes: `0` every change verified · `1` a change failed or did not verify · `2` error.
+
+Guardrails: only the three change types above are accepted; `GigabitEthernet0/0` (management) and `Loopback0` (router ID) are protected; interface names, IPv4 addresses and text are validated before anything is sent; and if one `<edit-config>` fails, the remaining changes are skipped and the Webex message asks L2 to review.
+
 ## Tests and CI/CD
 
 ```bash
-python -m pytest          # 36 unit tests, NETCONF and Webex are mocked
+python -m pytest          # 68 unit tests, NETCONF and Webex are mocked
 flake8 auditor tests
 ```
 
-The `Jenkinsfile` runs on every push: install → lint → unit tests (JUnit report) → smoke audit of the sample config → live NETCONF audit on `main`. A live audit that finds drift marks the build **UNSTABLE** and sends the Webex alert. Credentials (`iosxe-sandbox`, `webex-bot-token`, `webex-room-id`) are stored in Jenkins, never in the repo.
+The `Jenkinsfile` runs on every push: install → lint → unit tests (JUnit report) → smoke audit of the sample config → mock run of the L1 change workflow → live NETCONF audit on `main`. A live audit that finds drift marks the build **UNSTABLE** and sends the Webex alert. Credentials (`iosxe-sandbox`, `webex-bot-token`, `webex-room-id`) are stored in Jenkins, never in the repo.
 
 ## Branching strategy
 
@@ -173,7 +220,9 @@ The `Jenkinsfile` runs on every push: install → lint → unit tests (JUnit rep
 ## Project structure
 
 ```
-auditor/            Python package (cli, netconf_client, parser, comparator, webex_notifier, report)
+auditor/            Python package (cli, netconf_client, parser, comparator, webex_notifier, report,
+                    change, changes, mock_device)
+changes/            L1 change requests (YAML)
 baselines/          YANG-path baseline rules (YAML)
 samples/            Saved NETCONF replies for offline demos and tests
 tests/              unittest test suite
@@ -189,4 +238,4 @@ Jenkinsfile         CI/CD pipeline
 
 ## Limitations
 
-Built for lab use: it audits and reports but does not fix drift; IOS XE only; IPv4 only; routing protocols, ACLs and QoS are not audited; credentials live in environment variables, not a vault; one device per run.
+Built for lab use: the auditor reports drift but does not fix it, and the change tool accepts only three change types; IOS XE only; IPv4 only; routing protocols, ACLs and QoS are not audited; credentials live in environment variables, not a vault; one device per run.

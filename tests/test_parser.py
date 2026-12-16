@@ -66,7 +66,7 @@ class SummarizeTests(unittest.TestCase):
         self.assertEqual(summary["dns_servers"], ["8.8.8.8", "8.8.4.4"])
         self.assertIn("Authorized access only", summary["banner"])
         self.assertEqual([i["name"] for i in summary["interfaces"]],
-                         ["GigabitEthernet0/0", "Loopback0"])
+                         ["GigabitEthernet0/0", "Loopback0", "TenGigabitEthernet1/0/1"])
         self.assertEqual(summary["interfaces"][1]["ipv4"], "10.255.255.1")
 
 

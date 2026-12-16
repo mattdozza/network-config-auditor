@@ -80,6 +80,17 @@ pipeline {
             }
         }
 
+        stage('L1 change workflow (mock device)') {
+            steps {
+                // Apply the sample change request to an in-memory copy of the sample config.
+                sh '''
+                    . .venv/bin/activate
+                    python -m auditor.change --request changes/l1_request.yaml \
+                        --mock samples/running_config_compliant.xml --no-alert
+                '''
+            }
+        }
+
         stage('Live NETCONF audit') {
             when {
                 allOf {
